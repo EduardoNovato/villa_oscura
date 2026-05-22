@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Villa Oscura — Investigación Deductiva</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ═══ HEADER ═══════════════════════════════════════════ -->
+  <header id="header">
+    <div class="header-brand">
+      <div class="header-crest">🕵</div>
+      <h1>Villa Oscura <span>Investigación Deductiva · Demo v3.0</span></h1>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-edu" onclick="openEdu('howto')">? Cómo jugar</button>
+      <button class="btn btn-edu" onclick="openEdu('graphs')">∑ Módulo matemático</button>
+      <button class="btn btn-debug active" id="btn-toggle-debug" onclick="toggleDebug()">
+        <span class="dot"></span> Lab académico
+      </button>
+      <button class="btn btn-accuse" onclick="showAccusation()">⚖ Acusar</button>
+      <button class="btn btn-sm" onclick="initGame()">↺ Nueva partida</button>
+    </div>
+  </header>
+
+  <!-- ═══ COLUMNA IZQUIERDA: tablero + sidebar ═══════════ -->
+  <div id="main-area">
+
+    <!-- Tablero -->
+    <div id="board-col">
+      <div id="canvas-wrap">
+        <canvas id="board"></canvas>
+        <div id="end-banner">
+          <span class="end-icon" id="end-icon">🔍</span>
+          <h2 id="end-title">¡Caso resuelto!</h2>
+          <p id="end-msg"></p>
+          <button class="btn btn-accent" onclick="initGame()">↺ Nueva partida</button>
+        </div>
+      </div>
+
+      <!-- Barra de matemáticas en tiempo real -->
+      <div id="math-bar">
+        <!-- Bloque 1: Teoría de Conjuntos -->
+        <div class="math-block" id="mb-sets">
+          <div class="math-block-label">
+            <span class="dot" style="background:var(--teal2)"></span> Conjuntos K
+          </div>
+          <div class="math-block-value" id="mb-k-val">K = ?</div>
+          <div class="k-bar"><div class="k-bar-fill" id="mb-k-bar" style="width:100%"></div></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div class="math-block-sub" id="mb-k-op">U = S×A×L inicializado</div>
+            <div class="math-block-sub" id="mb-k-ia" style="flex-shrink:0;margin-left:6px;font-weight:500;" title="Hipótesis restantes de la IA">K_IA = ?</div>
+          </div>
+        </div>
+
+        <!-- Bloque 2: Teoría de Grafos -->
+        <div class="math-block" id="mb-graph">
+          <div class="math-block-label">
+            <span class="dot" style="background:var(--gold)"></span> Grafos G=(V,E)
+          </div>
+          <div class="math-block-value" id="mb-graph-val">v=? e=?</div>
+          <div class="math-block-sub" id="mb-graph-sub">Posición: —</div>
+        </div>
+
+        <!-- Bloque 3: Probabilidades -->
+        <div class="math-block" id="mb-probs">
+          <div class="math-block-label">
+            <span class="dot" style="background:var(--green2)"></span> P(culpable)
+          </div>
+          <div class="math-block-value" id="mb-prob-val">Calculando...</div>
+          <div class="prob-mini-bar" id="mb-prob-bars"></div>
+        </div>
+
+        <!-- Bloque 4: Lógica BC -->
+        <div class="math-block" id="mb-logic">
+          <div class="math-block-label">
+            <span class="dot" style="background:var(--purple2)"></span> Lógica BC
+          </div>
+          <div class="math-block-value" id="mb-logic-val">|BC| = 0 fórmulas</div>
+          <div class="formula-preview" id="mb-formula-preview">Sin fórmulas activas</div>
+        </div>
+      </div>
+
+      <!-- Action bar -->
+      <div id="action-bar">
+        <span class="label">Turno</span>
+        <span id="turn-info">—</span>
+        <div class="action-divider"></div>
+        <span class="label">Ubicación</span>
+        <span id="room-chip">—</span>
+        <div id="action-btns">
+          <button class="btn btn-sm" id="btn-move" onclick="toggleMove()">▸ Mover</button>
+          <button class="btn btn-sm" id="btn-suggest" onclick="showSuggestion()">⊕ Sugerir</button>
+          <button class="btn btn-sm" id="btn-end-turn" onclick="endTurn()">→ Fin turno</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel lateral: cuaderno (50%) + bitácora (50%) -->
+    <div id="right-col">
+      <div class="panel-title">
+        📓 Cuaderno
+        <span class="badge" id="notebook-badge">K=?</span>
+      </div>
+      <div id="notebook"></div>
+
+      <div id="log-panel">
+        <div class="panel-title" style="font-size:10px; padding:6px 10px;">
+          📜 Bitácora de deducción
+          <span class="badge" id="log-count-badge">0</span>
+        </div>
+        <div id="log"></div>
+      </div>
+    </div>
+
+  </div><!-- /main-area -->
+
+  <!-- ═══ LAB ACADÉMICO — columna independiente ═════════ -->
+  <div id="debug-panel">
+    <div class="debug-header">
+      <div class="debug-header-row">
+        <div class="icon-wrap">⚗</div>
+        <h2>Lab Académico <small>Visualización en tiempo real</small></h2>
+      </div>
+      <div class="debug-tabs">
+        <div class="debug-tab active" data-tab="graph" onclick="switchDebugTab('graph')">
+          <span class="tab-icon">🕸</span>
+          <span class="tab-label">Grafos</span>
+          <span class="tab-indicator"></span>
+        </div>
+        <div class="debug-tab" data-tab="sets" onclick="switchDebugTab('sets')">
+          <span class="tab-icon">⊆</span>
+          <span class="tab-label">Conjuntos</span>
+          <span class="tab-indicator"></span>
+        </div>
+        <div class="debug-tab" data-tab="logic" onclick="switchDebugTab('logic')">
+          <span class="tab-icon">⊢</span>
+          <span class="tab-label">Lógica</span>
+          <span class="tab-indicator"></span>
+        </div>
+      </div>
+    </div>
+    <div class="debug-content" id="debug-body"></div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- ═══ MODAL ════════════════════════════════════════════ -->
+<div id="modal-overlay">
+  <div class="modal">
+    <p class="modal-eyebrow" id="modal-eyebrow">Investigación activa</p>
+    <h2 id="modal-title">Formular <em>sugerencia</em></h2>
+    <p id="modal-desc">Propón una combinación. Si la IA posee una de estas cartas, la mostrará.</p>
+    <div class="modal-grid" id="modal-grid"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-accent" onclick="confirmModal()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MÓDULO EDUCATIVO ══════════════════════════════════ -->
+<div id="edu-overlay">
+
+  <div class="edu-header">
+    <div class="edu-header-brand">
+      <span style="font-size:20px">🎓</span>
+      <h2>Centro de Aprendizaje <span style="color:var(--cream3);font-weight:400;font-size:12px;margin-left:8px">Villa Oscura</span></h2>
+    </div>
+    <button class="btn btn-sm" onclick="closeEdu()">✕ Volver al juego</button>
+  </div>
+
+  <div class="edu-tabs">
+    <div class="edu-tab active" data-edu="howto"  onclick="switchEduTab('howto')"><span class="icon">🔍</span> ¿Cómo jugar?</div>
+    <div class="edu-tab"        data-edu="graphs" onclick="switchEduTab('graphs')"><span class="icon">🕸</span> Teoría de Grafos</div>
+    <div class="edu-tab"        data-edu="sets"   onclick="switchEduTab('sets')">  <span class="icon">⊆</span> Conjuntos</div>
+    <div class="edu-tab"        data-edu="logic"  onclick="switchEduTab('logic')"> <span class="icon">⊢</span> Lógica</div>
+  </div>
+
+  <!-- Cómo jugar -->
+  <div class="edu-body active" id="edu-howto">
+    <div class="edu-section-head">
+      <div class="big-icon">🔍</div>
+      <div>
+        <h2>¿Cómo <em>jugar</em>?</h2>
+        <p>Villa Oscura es un juego de deducción donde tres teorías matemáticas son tus herramientas.</p>
+      </div>
+    </div>
+    <div class="edu-note">
+      <span class="note-icon">🎯</span>
+      <p><strong style="color:var(--gold)">Objetivo:</strong> identificar al culpable, el arma y el cuarto antes que la IA. Lo lograrás reduciendo el espacio de soluciones K ⊆ S×A×L usando pistas y deducción lógica.</p>
+    </div>
+    <div class="edu-steps">
+      <div class="edu-step">
+        <div class="edu-step-num">1</div>
+        <div class="edu-step-body">
+          <h4>Muévete — BFS en acción</h4>
+          <p>Presiona <strong style="color:var(--green2)">▸ Mover</strong> para activar el modo movimiento. Los cuartos alcanzables se resaltan en verde (BFS, alcance 2). Haz clic directamente en un cuarto verde para moverte. Presiona <strong style="color:var(--green2)">▸ Mover</strong> de nuevo para cancelar.</p>
+          <span class="code-chip">Toggle ▸ Mover → clic en cuarto verde → movimiento confirmado</span>
+        </div>
+      </div>
+      <div class="edu-step">
+        <div class="edu-step-num">2</div>
+        <div class="edu-step-body">
+          <h4>Sugerir — Reduce K</h4>
+          <p>Formula una hipótesis (s, a, l). Si la IA posee alguna de esas cartas, la mostrará. Cada revelación aplica <strong style="color:var(--teal2)">K ← K − {triplas con esa carta}</strong>. Observa la barra de matemáticas actualizarse.</p>
+          <span class="code-chip">⊕ Sugerir → seleccionar combinación → K se reduce</span>
+        </div>
+      </div>
+      <div class="edu-step">
+        <div class="edu-step-num">3</div>
+        <div class="edu-step-body">
+          <h4>Lab académico — Ve las matemáticas</h4>
+          <p>El panel derecho muestra en tiempo real: el grafo con BFS animado, el espacio K reduciéndose celda por celda, las probabilidades P(X) y la base de conocimiento BC con sus fórmulas.</p>
+          <span class="code-chip">⚗ Lab académico → pestañas Grafos / Conjuntos / Lógica</span>
+        </div>
+      </div>
+      <div class="edu-step">
+        <div class="edu-step-num">4</div>
+        <div class="edu-step-body">
+          <h4>Acusar — Solo cuando |K| = 1</h4>
+          <p>Cuando la barra de conjuntos marque <strong style="color:var(--red2)">K=1</strong>, tienes la solución única. Usa <strong style="color:var(--red2)">⚖ Acusar</strong>. Una acusación errónea te elimina.</p>
+          <span class="code-chip" style="border-color:rgba(208,64,64,0.4);color:var(--red2)">¡Acusa solo cuando K=1!</span>
+        </div>
+      </div>
+    </div>
+    <div class="edu-cards">
+      <div class="edu-card gold">
+        <span class="edu-card-icon">🕸</span>
+        <h3>Grafo G = (V, E)</h3>
+        <p>8 cuartos = vértices. 12 pasillos = aristas. BFS calcula alcanzabilidad. Dijkstra calcula distancia mínima.</p>
+        <div class="edu-card-formula">BFS O(V+E) · Dijkstra O((V+E)logV)</div>
+      </div>
+      <div class="edu-card teal">
+        <span class="edu-card-icon">⊆</span>
+        <h3>Espacio K ⊆ S×A×L</h3>
+        <p>288 hipótesis iniciales. Cada pista aplica K ← K − {elemento}. Solución cuando |K| = 1.</p>
+        <div class="edu-card-formula">|S×A×L| = 6·6·8 = 288</div>
+      </div>
+      <div class="edu-card purple">
+        <span class="edu-card-icon">⊢</span>
+        <h3>Base de conocimiento BC</h3>
+        <p>Fórmulas ¬X acumuladas. Forward chaining deriva conclusiones. esConsistente() valida acusaciones.</p>
+        <div class="edu-card-formula">BC ∪ {h} satisfacible → acusar</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teoría de grafos -->
+  <div class="edu-body" id="edu-graphs">
+    <div class="edu-section-head">
+      <div class="big-icon">🕸</div>
+      <div>
+        <h2>Teoría de <em>Grafos</em></h2>
+        <p>G = (V, E). La mansión como estructura matemática: cuartos son vértices, pasillos son aristas.</p>
+      </div>
+    </div>
+    <div class="edu-cards">
+      <div class="edu-card gold">
+        <span class="edu-card-icon">◉</span>
+        <h3>Vértice</h3>
+        <p>Cada cuarto de la mansión. El grado deg(v) indica cuántos pasillos tiene.</p>
+        <div class="edu-card-formula">deg(v) = |{e ∈ E | v ∈ e}|</div>
+      </div>
+      <div class="edu-card teal">
+        <span class="edu-card-icon">—</span>
+        <h3>Arista</h3>
+        <p>Cada pasillo entre cuartos. El grafo es no dirigido (bidireccional).</p>
+        <div class="edu-card-formula">E ⊆ {{u,v} | u,v ∈ V}</div>
+      </div>
+      <div class="edu-card blue">
+        <span class="edu-card-icon">⟳</span>
+        <h3>Grafo Conexo</h3>
+        <p>Desde cualquier cuarto puedes llegar a cualquier otro. Verificado con BFS desde el primer vértice.</p>
+        <div class="edu-card-formula">∀u,v ∈ V: ∃ camino u→v</div>
+      </div>
+    </div>
+    <div class="edu-interactive">
+      <h3>🔬 Algoritmos en acción</h3>
+      <canvas class="edu-interactive-canvas" id="edu-graph-canvas"></canvas>
+      <div style="display:flex;gap:6px;margin-top:9px;flex-wrap:wrap;">
+        <button class="op-btn active" onclick="eduGraphDemo('bfs')">BFS desde Cocina</button>
+        <button class="op-btn" onclick="eduGraphDemo('dijkstra')">Dijkstra → Biblioteca</button>
+        <button class="op-btn" onclick="eduGraphDemo('degree')">Grado de nodos</button>
+      </div>
+      <p id="edu-graph-desc" style="margin-top:9px;font-family:var(--font-mono);font-size:9px;color:var(--cream3);line-height:1.6;"></p>
+    </div>
+    <div class="edu-note">
+      <span class="note-icon">💡</span>
+      <p><strong style="color:var(--gold)">BFS vs Dijkstra:</strong> con pesos uniformes son equivalentes. Dijkstra se vuelve superior cuando los pasillos tienen costos distintos (pasadizos secretos con costo 0.5).</p>
+    </div>
+    <div class="edu-steps">
+      <div class="edu-step">
+        <div class="edu-step-num">①</div>
+        <div class="edu-step-body">
+          <h4>BFS — Breadth-First Search</h4>
+          <p>Explora nivel a nivel. Garantiza el camino más corto en grafos no ponderados. Complejidad O(V+E).</p>
+          <span class="code-chip">Cola FIFO · niveles · d(v) = distancia mínima</span>
+        </div>
+      </div>
+      <div class="edu-step">
+        <div class="edu-step-num">②</div>
+        <div class="edu-step-body">
+          <h4>Dijkstra</h4>
+          <p>Algoritmo voraz. Minimiza distancia acumulada con relajación de aristas. Complejidad O((V+E) log V).</p>
+          <span class="code-chip">Cola de prioridad · dist[v] mínima · path reconstruido</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teoría de conjuntos -->
+  <div class="edu-body" id="edu-sets">
+    <div class="edu-section-head">
+      <div class="big-icon">⊆</div>
+      <div>
+        <h2>Teoría de <em>Conjuntos</em></h2>
+        <p>U = S × A × L es el universo de hipótesis. Cada pista reduce K mediante diferencia de conjuntos.</p>
+      </div>
+    </div>
+    <div class="edu-cards">
+      <div class="edu-card gold"><span class="edu-card-icon">∪</span><h3>Unión A ∪ B</h3><p>Todo lo que pertenece a A o a B.</p><div class="edu-card-formula">A ∪ B = {x | x ∈ A ∨ x ∈ B}</div></div>
+      <div class="edu-card teal"><span class="edu-card-icon">∩</span><h3>Intersección A ∩ B</h3><p>Solo lo que pertenece a A y a B.</p><div class="edu-card-formula">A ∩ B = {x | x ∈ A ∧ x ∈ B}</div></div>
+      <div class="edu-card purple"><span class="edu-card-icon">−</span><h3>Diferencia A − B</h3><p>Lo de A que no está en B. Operación usada en cada pista.</p><div class="edu-card-formula">K ← K − {triplas con X}</div></div>
+    </div>
+    <div class="edu-interactive">
+      <h3>🔬 Diagrama de Venn interactivo</h3>
+      <div class="op-selector">
+        <button class="op-btn active" onclick="vennDemo('union')">A ∪ B</button>
+        <button class="op-btn" onclick="vennDemo('intersect')">A ∩ B</button>
+        <button class="op-btn" onclick="vennDemo('diff_ab')">A − B</button>
+        <button class="op-btn" onclick="vennDemo('diff_ba')">B − A</button>
+        <button class="op-btn" onclick="vennDemo('complement')">Aᶜ</button>
+      </div>
+      <canvas class="edu-interactive-canvas" id="edu-venn-canvas"></canvas>
+      <p id="edu-venn-desc" style="margin-top:9px;font-family:var(--font-mono);font-size:9px;color:var(--cream3);line-height:1.6;"></p>
+    </div>
+    <div class="edu-note">
+      <span class="note-icon">🎯</span>
+      <p><strong style="color:var(--gold)">En el juego:</strong> K = S×A×L empieza con 288 triplas. Cada carta revelada aplica K ← K − {triplas con esa carta}. La barra de matemáticas muestra |K| en tiempo real. Cuando |K|=1 tienes la solución.</p>
+    </div>
+    <div class="edu-cards">
+      <div class="edu-card blue"><span class="edu-card-icon">×</span><h3>Producto Cartesiano</h3><p>S × A × L genera todas las hipótesis posibles.</p><div class="edu-card-formula">|S×A×L| = 6·6·8 = 288</div></div>
+      <div class="edu-card gold"><span class="edu-card-icon">|K|</span><h3>Cardinalidad</h3><p>Número de hipótesis restantes. Cuando |K|=1, hay solución única.</p><div class="edu-card-formula">|K| → 1 ⟹ solución</div></div>
+    </div>
+  </div>
+
+  <!-- Lógica proposicional -->
+  <div class="edu-body" id="edu-logic">
+    <div class="edu-section-head">
+      <div class="big-icon">⊢</div>
+      <div>
+        <h2>Lógica <em>Proposicional</em></h2>
+        <p>Cada pista es una fórmula en BC. El motor evalúa consistencia y aplica forward chaining automáticamente.</p>
+      </div>
+    </div>
+    <div class="operators-grid">
+      <div class="operator-card"><span class="operator-symbol">¬</span><span class="operator-name">Negación</span><span class="operator-desc">NOT — invierte el valor</span></div>
+      <div class="operator-card"><span class="operator-symbol">∧</span><span class="operator-name">Conjunción</span><span class="operator-desc">AND — ambas verdaderas</span></div>
+      <div class="operator-card"><span class="operator-symbol">∨</span><span class="operator-name">Disyunción</span><span class="operator-desc">OR — al menos una</span></div>
+      <div class="operator-card"><span class="operator-symbol">→</span><span class="operator-name">Implicación</span><span class="operator-desc">IF-THEN</span></div>
+      <div class="operator-card"><span class="operator-symbol">↔</span><span class="operator-name">Bicondicional</span><span class="operator-desc">IFF — igual valor</span></div>
+    </div>
+    <div class="edu-interactive">
+      <h3>🔬 Tabla de verdad interactiva</h3>
+      <div class="op-selector" style="margin-bottom:12px;">
+        <button class="op-btn active" onclick="logicDemo('neg')">¬p</button>
+        <button class="op-btn" onclick="logicDemo('and')">p ∧ q</button>
+        <button class="op-btn" onclick="logicDemo('or')">p ∨ q</button>
+        <button class="op-btn" onclick="logicDemo('imp')">p → q</button>
+        <button class="op-btn" onclick="logicDemo('bic')">p ↔ q</button>
+      </div>
+      <div class="edu-truth-table-wrap" id="logic-table-wrap"></div>
+      <p id="logic-desc" style="margin-top:9px;font-family:var(--font-mono);font-size:9px;color:var(--cream3);line-height:1.6;"></p>
+    </div>
+    <div class="edu-steps">
+      <div class="edu-step">
+        <div class="edu-step-num">①</div>
+        <div class="edu-step-body">
+          <h4>Modus Ponens</h4>
+          <p>p → q, p ⊢ q. "Si el arma es el revólver → crimen nocturno" + "fue de noche" ⊢ "arma = revólver".</p>
+          <span class="code-chip">p → q, p ⊢ q</span>
+        </div>
+      </div>
+      <div class="edu-step">
+        <div class="edu-step-num">②</div>
+        <div class="edu-step-body">
+          <h4>Modus Tollens</h4>
+          <p>p → q, ¬q ⊢ ¬p. "Si fue el coronel → fue en la biblioteca" + "no fue en la biblioteca" ⊢ "no fue el coronel".</p>
+          <span class="code-chip">p → q, ¬q ⊢ ¬p</span>
+        </div>
+      </div>
+      <div class="edu-step">
+        <div class="edu-step-num">③</div>
+        <div class="edu-step-body">
+          <h4>Forward Chaining (activo en el juego)</h4>
+          <p>Cuando P(X)=0 en conjuntos, el motor lógico deriva automáticamente ¬X en BC. Cuando P(X)=1, lo marca como certero. El log mostrará "⚡ FC:" cuando esto ocurra.</p>
+          <span class="code-chip">P(X)=0 → ¬X ∈ BC  ·  P(X)=1 → X certero</span>
+        </div>
+      </div>
+    </div>
+    <div class="edu-note">
+      <span class="note-icon">🔮</span>
+      <p><strong style="color:var(--gold)">Tautología / Contradicción:</strong> el Lab académico clasifica cada fórmula en BC con un color: verde = tautología, teal = contingencia, rojo = contradicción. Si tu acusación contradice BC, recibirás una advertencia.</p>
+    </div>
+  </div>
+
+</div><!-- /edu-overlay -->
+
+<!-- Scripts en orden de dependencia -->
+<script src="js/data.js"></script>
+<script src="js/GrafoMansion.js"></script>
+<script src="js/MotorConjuntos.js"></script>
+<script src="js/MotorLogico.js"></script>
+<script src="js/board.js"></script>
+<script src="js/debug.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+<script src="js/edu.js"></script>
+</body>
+</html>
